@@ -67,9 +67,8 @@ def render_measurement(bsdf, measurement, scene, spp=64, seed=0):
         with torch.no_grad():
             f_t = bsdf(si_uv_t, si_wi_t, wo_t, it=-1)["f"]
 
-        cos_theta = torch.clamp(wo_t[:, 2:3], min=0)
-        radiance = f_t * cos_theta * Le_t
-        active = (valid_t & ~occluded_t & (pdf_t > 0)).unsqueeze(1)
+        radiance = f_t * Le_t
+        active = (valid_t & ~occluded_t & (pdf_t > 0) & (wo_t[:, 2] > 0)).unsqueeze(1)
         radiance = radiance * active.float()
 
         radiance_accum += radiance

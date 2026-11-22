@@ -282,7 +282,13 @@ class Coarse:
         return self.bsdf.eval(si, wo)
 
 
-_register(type("ParallaxDetail", (Coarse,), {"__doc__": "Detail-stage BSDF with a frozen parallax offset."}))
+_register(
+    type(
+        "ParallaxDetail",
+        (Coarse,),
+        {"__doc__": "Detail-stage BSDF with a frozen parallax offset."},
+    )
+)
 
 # Checkpoints saved before the rename embed the old Hydra target names.
 _types["NeuMIP"] = Coarse
@@ -368,13 +374,14 @@ class MesoscaleBSDF(mi.BSDF):
         return si
 
     def f(self, si, wo, active=True):
-        """The BSDF value (without the cosine), zero below the surface."""
+        """The cosine-weighted BSDF value (the network already includes the cosine), zero
+        below the surface."""
         f = self.model.eval(self._uv(si), wo) * self.norm_scale
         active = mi.Bool(active) & (si.wi.z > 0) & (wo.z > 0)
         return dr.select(active, dr.maximum(f, 0.0), 0.0)
 
     def eval(self, ctx, si, wo, active=True):
-        return self.f(si, wo, active) * dr.maximum(mi.Frame3f.cos_theta(wo), 0.0)
+        return self.f(si, wo, active)
 
     def pdf(self, ctx, si, wo, active=True):
         ok = mi.Bool(active) & (si.wi.z > 0) & (wo.z > 0)
